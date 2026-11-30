@@ -14,10 +14,10 @@ You can run your own Blokli and point the client at it instead. The client then 
 
 ## Where to run Blokli
 
-Run Blokli on a separate machine that your computer reaches through its router, such as a server or a VPS.
+Run Blokli on a separate machine: one on your local network, or a server or a VPS.
 
 :::caution
-Gnosis VPN can't use a Blokli on the same computer or on the same local network yet. When you connect, it routes Blokli traffic outside the tunnel through your router, which cuts off `localhost` on macOS and makes the connection fail on Linux.
+Gnosis VPN can't use a Blokli on the same computer yet. When you connect, it routes Blokli traffic outside the tunnel through your router, which cuts off `localhost` on macOS.
 :::
 
 ## Set up Blokli
@@ -70,26 +70,28 @@ docker compose up -d
 
 ## Choose your Blokli URL
 
-Reach Blokli through a public IP address or a domain. The client needs Blokli's base URL, without `/graphql`:
+Reach Blokli through an internal IP address, a public IP address or a domain. The client needs Blokli's base URL, without `/graphql`:
 
-| Address                         | Blokli URL                     |
-| ------------------------------- | ------------------------------ |
-| A public IP address             | `http://<PUBLIC_IP>:8080`      |
-| A domain, behind an HTTPS proxy | `https://<your-blokli-domain>` |
+| Address                                      | Blokli URL                     |
+| -------------------------------------------- | ------------------------------ |
+| An internal IP address on your local network | `http://<INTERNAL_IP>:8080`    |
+| A public IP address                          | `http://<PUBLIC_IP>:8080`      |
+| A domain, behind an HTTPS proxy              | `https://<your-blokli-domain>` |
 
-`<PUBLIC_IP>` is the public IPv4 address of the machine running Blokli, or of the router in front of it. A domain must point at that same address.
+- `<INTERNAL_IP>` is the local IPv4 address of the machine running Blokli, such as `192.168.1.20`. Use it when Blokli runs on the same local network as the computer running Gnosis VPN.
+- `<PUBLIC_IP>` is the public IPv4 address of the machine running Blokli, or of the router in front of it. A domain must point at that same address.
 
 Before you use the URL, make sure that:
 
-- **The port is forwarded.** If the machine running Blokli is behind a router, for example at home or in an office, forward Blokli's port on that router to the machine: `8080` for a public IP, or your HTTPS proxy's port, usually `443`, for a domain. A VPS with its own public IP needs no forwarding.
+- **The port is forwarded, for a public IP or a domain.** If the machine running Blokli is behind a router, for example at home or in an office, forward Blokli's port on that router to the machine: `8080` for a public IP, or your HTTPS proxy's port, usually `443`, for a domain. A VPS with its own public IP needs no forwarding, and neither does an internal IP.
 - **The firewall allows the port** on the machine running Blokli.
 - **The URL has the right port.** If you [changed Blokli's port](https://docs.hoprnet.org/node/run-blokli-locally#change-the-default-ports) or forward a different one, use that port instead of `8080`.
 - **The address is IPv4.** The client doesn't connect to Blokli over IPv6, so a domain needs an IPv4 (`A`) record.
 
 :::note
-The HOPR guide serves Blokli over plain HTTP. With a public IP, anyone on the way can read and change your on-chain queries. A domain with an HTTPS proxy avoids this.
+The HOPR guide serves Blokli over plain HTTP. With an internal IP, use it only on a local network you trust. With a public IP, anyone on the way can read and change your on-chain queries. A domain with an HTTPS proxy avoids this.
 
-If Blokli runs behind the same router as the computer running Gnosis VPN, the router must support NAT loopback, also called hairpin NAT, to reach its own public address.
+If Blokli runs behind the same router as the computer running Gnosis VPN, use its internal IP. Its public IP works there only if the router supports NAT loopback, also called hairpin NAT.
 :::
 
 ## Point the client at your Blokli
