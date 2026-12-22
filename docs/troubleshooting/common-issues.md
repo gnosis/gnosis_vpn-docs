@@ -48,6 +48,39 @@ The VPN reports a connected state, but internet access is missing or drops in an
 
 </Issue>
 
+<Issue id="blocked-while-disconnected" title="No internet while disconnected, or blocked">
+
+The killswitch blocks all traffic outside the tunnel. After Connect it stays on until you click Disconnect, also through crashes, restarts and reboots, so a failed reconnect leaves you without internet instead of sending traffic outside the VPN.
+
+**Symptoms**
+
+- No internet, and the app shows **Blocked** or a banner that says internet is blocked.
+- `gnosis_vpn-ctl status` prints a `Killswitch: blocked` line with a reason.
+
+**What the reason means**
+
+| `gnosis_vpn-ctl status`                                                | Meaning                                                                                                                                |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `Killswitch: blocked by lockdown`                                      | Lockdown is on, so internet is blocked whenever you are not connected. The app shows **Lockdown-Mode is active**.                      |
+| `Killswitch: blocked until the worker reconnects`                      | The client restarted while connected, for example after a crash, upgrade or reboot, and is reconnecting to your exit.                  |
+| `Killswitch: blocked, <reason>`                                        | The client cannot start for your account, for example while your home folder is locked. It retries on its own once the cause is fixed. |
+| `Killswitch: blocked, persisted state unreadable; disconnect lifts it` | The service cannot read or trust its saved killswitch state, so it blocks to be safe.                                                  |
+
+**Resolution steps**
+
+1. Disconnect, in the app or with:
+   ```bash
+   gnosis_vpn-ctl disconnect
+   ```
+   This lifts the block, unless lockdown is on.
+2. If lockdown is on, internet stays blocked after Disconnect. Connect again, or switch off **Lockdown-Mode** in **Settings → General**, or run:
+   ```bash
+   gnosis_vpn-ctl killswitch --lockdown off
+   ```
+3. If the state is unreadable, the settings can't change until you disconnect. `gnosis_vpn-ctl killswitch` then prints `Killswitch settings unchanged: the service cannot trust its persisted state - disconnect to reset it`. Stopping or restarting the service keeps the block; Disconnect lifts it.
+
+</Issue>
+
 <Issue id="slow-handshake" title="Connecting takes over a minute or never completes">
 
 The client hangs indefinitely in a "Connecting" state when attempting to establish a tunnel with an exit node.
