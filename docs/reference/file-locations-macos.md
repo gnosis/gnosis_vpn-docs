@@ -9,16 +9,19 @@ This page lists every file and directory the macOS installer creates, for users 
 
 ## Directories created by the installer
 
-| Folder                                    | Purpose                   | Owner        | Permissions | Notes                                                                            |
-| ----------------------------------------- | ------------------------- | ------------ | ----------- | -------------------------------------------------------------------------------- |
-| `/Library/Application Support/GnosisVPN/` | Service working directory | `root:wheel` | `0755`      | Helper scripts, `installer/` network choice, updater state                       |
-| `/Library/Logs/GnosisVPN/`                | Service log directory     | `root:wheel` | `0755`      | `gnosisvpn.log` (service log) and `updates.log` (updater); rotated via newsyslog |
-| `/Library/Logs/GnosisVPN/installer/`      | Installer log directory   | `root:wheel` | `0755`      | `installer.log`, `preinstall.log`, `postinstall.log`, `migrate.log`              |
-| `/etc/gnosisvpn/`                         | Configuration directory   | `root:wheel` | `0755`      | Network configs and the `config.toml` symlink                                    |
-| `/etc/gnosisvpn/templates/`               | Network config templates  | `root:wheel` | `0755`      | One `<network>.toml.template` per shipped network                                |
+| Folder                                    | Purpose                    | Owner        | Permissions | Notes                                                                            |
+| ----------------------------------------- | -------------------------- | ------------ | ----------- | -------------------------------------------------------------------------------- |
+| `/Library/Application Support/GnosisVPN/` | Service working directory  | `root:wheel` | `0755`      | Helper scripts, `installer/` network choice, updater state                       |
+| `/Library/Logs/GnosisVPN/`                | Service log directory      | `root:wheel` | `0755`      | `gnosisvpn.log` (service log) and `updates.log` (updater); rotated via newsyslog |
+| `/Library/Logs/GnosisVPN/installer/`      | Installer log directory    | `root:wheel` | `0755`      | `installer.log`, `preinstall.log`, `postinstall.log`, `migrate.log`              |
+| `/etc/gnosisvpn/`                         | Configuration directory    | `root:wheel` | `0755`      | Network configs and the `config.toml` symlink                                    |
+| `/etc/gnosisvpn/templates/`               | Network config templates   | `root:wheel` | `0755`      | One `<network>.toml.template` per shipped network                                |
+| `/var/db/gnosisvpn/`                      | Killswitch state directory | `root:wheel` | `0700`      | `killswitch.json` and installer markers                                          |
 
 - After an upgrade from a single-user release, `/Library/Application Support/GnosisVPN/` keeps the previous identity as `.config.migrated-<timestamp>` (or `.config.<timestamp>.bak` after a reset), `root` `0700`.
-- `/etc` is a symlink to `/private/etc` on macOS.
+- `/var/db/gnosisvpn/killswitch.json` holds the killswitch settings and whether a connection is in force, so the block survives a restart or reboot. `root:wheel` `0600`; the installer migration may create it once from an old `lan_lockdown` setting.
+- `/var/db/gnosisvpn/upgrade-pending` and `/var/db/gnosisvpn/uninstall-pending` are markers the installer and the uninstall script write just before they stop the service, so it keeps the killswitch for an upgrade and lifts it for an uninstall. The service deletes both at its next start.
+- `/etc` and `/var` are symlinks to `/private/etc` and `/private/var` on macOS.
 
 ## Key files placed into existing system directories
 
@@ -55,6 +58,10 @@ The worker runs as the user who starts the client, so each user has their own id
 
 ## Uninstalling
 
-The uninstall script removes the binaries, the launchd plists, `/etc/gnosisvpn` (backed up to `~/gnosis-vpn-config-backup-<timestamp>` first), `/Library/Logs/GnosisVPN`, the sudoers file, the `gnosisvpn` group and the app bundle.
+The uninstall script lifts the killswitch, also with lockdown on.
 
-It keeps `/Library/Application Support/GnosisVPN` and every user's files under `~/Library`.
+By default it removes the software: the binaries, the launchd service, the app, and the sudoers file and `gnosisvpn` group older installers created. It keeps the configuration, the logs, `/var/db/gnosisvpn/killswitch.json` and user data, so a reinstall picks up where it left off.
+
+It then asks whether to delete those as well; `--purge` answers yes without asking. A purge also removes `/etc/gnosisvpn` (backed up to `~/gnosis-vpn-config-backup-<timestamp>` first), `/Library/Logs/GnosisVPN`, the installer choices, `/var/db/gnosisvpn` with `killswitch.json` and the markers, and every user's caches, logs and app data.
+
+It never removes identities: each user's files under `~/Library/Application Support/GnosisVPN/` and `/Library/Application Support/GnosisVPN`.

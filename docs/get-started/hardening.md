@@ -30,8 +30,31 @@ The exit sees everything in one session under a single pseudonym, so how you use
 - Avoid `hops = 0` for anything private, since it connects you straight to the exit. The client refuses `hops = 0` unless it was started with `--allow-insecure`.
 - Set your own DNS resolvers under `[wireguard]` with `dns = { overwrite = true, servers = "..." }`, or turn on encrypted DNS in your browser. Otherwise exits send lookups to Cloudflare (1.1.1.1) and Google (8.8.8.8).
 - Use HTTPS. The exit can read anything sent over plain http, and with HTTPS the exit sees only which site you connect to.
-- Set `lan_lockdown = true` under `[connection]` on networks you don't trust. By default, devices on your local network stay reachable outside the tunnel.
+- Turn on LAN lockdown on networks you don't trust. By default, devices on your local network stay reachable outside the tunnel. See [Killswitch](#killswitch).
 - Leave bootstrap mode off for anything private once it exists, because Gnosis would then run both your relay and your exit.
+
+## Killswitch
+
+From the moment you click Connect until you click Disconnect, the killswitch lets traffic leave only through the tunnel. While the tunnel is being set up or rebuilt, traffic is blocked rather than sent outside it.
+
+- It stays on when the client crashes or reconnects, when the service restarts, during an upgrade and across a reboot. On Linux a separate unit applies the block early at boot, before the network comes up.
+- Stopping the service on purpose lifts it, unless lockdown is on. On Linux, `systemctl restart` keeps it. On macOS, `launchctl kickstart -k` counts as a stop and lifts it.
+- Uninstalling lifts it, even with lockdown on.
+- The client never disconnects by itself. If a reconnect fails, traffic stays blocked and Status says why. See [No internet while disconnected or blocked](../troubleshooting/common-issues.md#blocked-while-disconnected).
+
+Two settings change what the killswitch lets through. Find them in the app under **Settings → General → Protection**, or set them with `gnosis_vpn-ctl killswitch`. Both are off by default.
+
+| Setting           | Command line                 | When on                                                                            |
+| ----------------- | ---------------------------- | ---------------------------------------------------------------------------------- |
+| **Lockdown-Mode** | `--lockdown on` or `off`     | Internet is blocked while disconnected too, including after Disconnect or Quit     |
+| **LAN lockdown**  | `--lan-lockdown on` or `off` | Outside the tunnel, only DHCP and IPv6 neighbour discovery reach the local network |
+
+For example, `gnosis_vpn-ctl killswitch --lan-lockdown on`. With LAN lockdown off, local-network traffic such as printers passes outside the tunnel while the killswitch is on.
+
+- `gnosis_vpn-ctl killswitch` without flags shows the current settings. `gnosis_vpn-ctl status` shows `Lockdown: on` and `LAN lockdown: on` when they are set.
+- The settings belong to the service, not to `config.toml`. If your config still sets `lan_lockdown = true` under `[connection]`, the installer carries it over to the service's settings on upgrade. The service then ignores the key and logs a warning about it, so you can remove it.
+- With lockdown on, only switching it off, or uninstalling, gives you internet without the VPN.
+- DNS queries to ports 53 and 853 never leave outside the tunnel while the killswitch is on, with either LAN setting.
 
 ## Software
 
